@@ -1,6 +1,6 @@
-import { G } from './graph.js?v=819eee01';
-import { fill, groups, linked, summary } from './parts.js?v=819eee01';
-import { createSpace } from './space.js?v=819eee01';
+import { G } from './graph.js?v=c2446059';
+import { fill, groups, linked, summary } from './parts.js?v=c2446059';
+import { createSpace } from './space.js?v=c2446059';
 const $ = (id) => document.getElementById(id), root = document.documentElement, T = JSON.parse($('d').textContent), name = (i) => G.nodes[i][2];
 const st = { sel: G.r7, ok: false, ver: 2, signed: '', clause: -1, tab: 0 }, cl = G.nodes.map((_, i) => i).filter((i) => G.nodes[i][0] === 5);
 const req = $('req'), cards = [...$('cards').children], reqs = req.innerHTML; let sp = null, goal = null;
@@ -39,7 +39,7 @@ const resize = () => { if (sp && stage.clientHeight) sp.size(stage.clientWidth, 
 function mode() {
   const on = !dead && window.kirokSpace(); if (on === root.classList.contains('space') && (on ? raf : true)) return;
   root.className = on ? 'js space' : 'js flat'; bar.classList.remove('solid');
-  if (!on) { cancelAnimationFrame(raf); raf = 0; return; }
+  if (!on) { cancelAnimationFrame(raf); raf = 0; panels.forEach((x) => { x.style.opacity = x.style.transform = ''; }); return; }
   if (!sp) { try { sp = createSpace(cv, G, { chapter: (c) => { goal = 0; rail.forEach((a, i) => (i === c ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); } }); } catch { sp = null; } if (!sp) { dead = true; mode(); return; } if (st.sel !== G.r7) sp.select(st.sel); sp.S.ok = st.ok; sp.S.clause = st.clause; new ResizeObserver(resize).observe(stage); }
   resize(); last = performance.now(); ready = false; raf = requestAnimationFrame(tick);
 }
@@ -57,16 +57,18 @@ cv.addEventListener('pointerup', (e) => { down = null; cv.style.cursor = 'grab';
 $('chs').addEventListener('focusin', (e) => { if (!raf || !e.target.matches(':focus-visible')) return; const i = chs.findIndex((x) => x.contains(e.target)); requestAnimationFrame(() => { const y = -world.getBoundingClientRect().top, H = sp.S.H, a = chs[i].offsetTop, b = a + chs[i].offsetHeight - H; if (y < a - 2 || y > b + 2) scrollTo({ top: world.offsetTop + (i ? (a + b) / 2 : 0), behavior: 'instant' }); }); });
 
 const put = (el, x, y, w, h, o, f) => { el.style.opacity = o.toFixed(3); if (o > .01) { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (w) { el.style.width = `${w.toFixed(1)}px`; el.style.height = `${h.toFixed(1)}px`; } if (f) el.style.fontSize = `${f.toFixed(1)}px`; } };
-let last = 0, ready = false, v = 2, drop = 0, slow = 0, cnt = 0; const [floorEls, wallEls, stdEls, sheetEls] = ['floors', 'wall', 'stds', 'sheets'].map((x) => [...$(x).children]), box = $('sheets'), shot = $('shot');
+let prev = -1, moveAt = 0, last = 0, ready = false, v = 2, drop = 0, slow = 0, cnt = 0; const [floorEls, wallEls, stdEls, sheetEls] = ['floors', 'wall', 'stds', 'sheets'].map((x) => [...$(x).children]), box = $('sheets'), shot = $('shot');
 function tick(now) {
-  raf = requestAnimationFrame(tick); const S = sp.S, H = S.H, b = world.getBoundingClientRect(); bar.classList.toggle('solid', b.bottom < 70); $('rail').classList.toggle('off', b.bottom < H * .6); if (b.bottom < 0) { last = now; return; }
+  raf = requestAnimationFrame(tick); const S = sp.S, H = S.H, b = world.getBoundingClientRect(); bar.classList.toggle('solid', b.bottom < H - 8); $('rail').classList.toggle('off', b.bottom < H * .6); if (b.bottom < 0) { last = now; return; }
   const gap = now - last, dt = Math.min(.05, gap / 1000); last = now; S.still = mq.matches;
   /* 느린 기기: 그림의 촘촘함을 낮추고, 그래도 느리면 평면으로 */
   if (gap < 400) { slow += gap; if (++cnt === 45) { const m = slow / cnt; slow = cnt = 0; if (m > 34 && S.q > .45) { S.q *= .7; resize(); } else if (m > 90 && scrollY < H / 2) { dead = true; mode(); return; } } }
-  let u = 0; for (let i = 0; i < 5; i++) { const t = clamp((-b.top - (chs[i].offsetTop + chs[i].offsetHeight - H)) / H); u += t * t * (3 - 2 * t); } if (S.still) u = Math.round(u);
+  /* 스크롤이 멈추면 가까운 구역으로 그림과 글이 자리를 잡는다. 스크롤 위치는 바꾸지 않는다 */
+  const at = clamp(-b.top / H, 0, 5), n = Math.floor(at), t0 = clamp((at - n - .2) / .6); if (at !== prev) { prev = at; moveAt = now; }
+  const u = S.still || now - moveAt > 160 ? Math.round(at) : n + t0 * t0 * (3 - 2 * t0);
   S.u += (u - S.u) * (ready && !S.still ? 1 - Math.exp(-dt * 9) : 1); if (Math.abs(u - S.u) < .0005) S.u = u; ready = true;
   if (goal != null) { const q = S.still ? 1 : 1 - Math.exp(-dt * 6); S.dYaw += (goal - S.dYaw) * q; if (goal === 0) S.dPitch -= S.dPitch * q; } if (!S.still) { S.px += (mx - S.px) * .05; S.py += (my - S.py) * .05; }
-  panels.forEach((x, i) => { x.style.opacity = clamp(1.7 - Math.abs(S.u - i) * 3.4).toFixed(3); });
+  const cur = Math.round(S.u); panels.forEach((x, i) => { x.style.opacity = clamp(1.7 - Math.abs(S.u - i) * 3.4).toFixed(3); x.classList.toggle('on', i === cur); x.style.transform = i === cur ? `translateY(${(at * H - chs[i].offsetTop).toFixed(1)}px)` : ''; });
   const t = clamp((S.u - 4.35) / .6), e = 1 - (1 - t) ** 3; shot.style.opacity = t; shot.style.visibility = t < .01 ? 'hidden' : 'visible'; shot.style.transform = `translateY(-50%) perspective(1400px) rotateX(${((1 - e) * 58).toFixed(2)}deg)`; S.shot = { x: shot.offsetLeft, y: shot.offsetTop - shot.offsetHeight / 2, w: shot.offsetWidth }; S.cells = st.tab === 0;
   sp.frame(dt, now); const c = Math.round(S.u), near = (k) => Math.max(0, 1 - Math.abs(S.u - k) * 2.6);
   floorEls.forEach((el, f) => { const q = sp.project([-sp.PW / 2 - .6, (2.5 - f) * sp.GAP - .1, sp.PD / 2 + .6]), q2 = sp.project([sp.PW / 2 + .6, (2.5 - f) * sp.GAP - .1, sp.PD / 2 + .6]), l = q[0] < q2[0] ? q : q2; put(el, Math.max(6, l[0]), l[1] + 6, 0, 0, near(0)); });

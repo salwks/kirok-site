@@ -1,6 +1,6 @@
-import { G } from './graph.js?v=0da89105';
-import { fill, groups, linked, summary } from './parts.js?v=0da89105';
-import { createSpace } from './space.js?v=0da89105';
+import { G } from './graph.js?v=819eee01';
+import { fill, groups, linked, summary } from './parts.js?v=819eee01';
+import { createSpace } from './space.js?v=819eee01';
 const $ = (id) => document.getElementById(id), root = document.documentElement, T = JSON.parse($('d').textContent), name = (i) => G.nodes[i][2];
 const st = { sel: G.r7, ok: false, ver: 2, signed: '', clause: -1, tab: 0 }, cl = G.nodes.map((_, i) => i).filter((i) => G.nodes[i][0] === 5);
 const req = $('req'), cards = [...$('cards').children], reqs = req.innerHTML; let sp = null, goal = null;
